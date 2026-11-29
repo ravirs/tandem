@@ -156,5 +156,10 @@
     "180 randomized 3-5 replica histories with 15% dropped, 20% duplicated and shuffled delivery all converged to identical text after anti-entropy sync.",
     "A replica restarted from its durable log restores its Lamport counter above every id it has seen, so it never reuses an operation id.",
     "Local edit + render took 2.3 ms p95 on a 10,000-character document, well under the 50 ms stretch goal."
-  ]
+  ],
+  "brand": "Tandem",
+  "slug": "tandem",
+  "description": "Collaborative text editor on a sequence CRDT: offline edits, any delivery order, always converges",
+  "repo": "https://github.com/ravirs/tandem",
+  "page": "https://ravirs.github.io/tandem/"
 }
