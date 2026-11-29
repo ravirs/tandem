@@ -13,7 +13,7 @@ Collaborative editing must converge when people edit concurrently, go offline an
 - A replica restarted from its durable log restores its Lamport counter above every id it has seen, so it never reuses an operation id.
 - Local edit + render took 2.3 ms p95 on a 10,000-character document, well under the 50 ms stretch goal.
 
-Project page: https://ravirs.github.io/tandem/ · by [Ravindra Sawant](https://www.linkedin.com/in/ravindra-sawant-7164193/)
+Project page: https://ravirs.github.io/tandem/ · by [Ravindra Sawant](https://www.linkedin.com/in/ravindra-sawant-7164193/) · [all my work](https://ravirs.github.io/)
 <!-- standalone:end -->
 
 ## Overview
@@ -56,6 +56,8 @@ See [docs/architecture.md](docs/architecture.md).
 | Storage & data systems | [Strata](https://github.com/ravirs/strata) · [Tidelog](https://github.com/ravirs/tidelog) · [Floe](https://github.com/ravirs/floe) · [Flint](https://github.com/ravirs/flint) · [Watermark](https://github.com/ravirs/watermark) · [Warden](https://github.com/ravirs/warden) · [SnapshotDB](https://github.com/ravirs/snapshotdb) |
 | AI infrastructure | [Nearline](https://github.com/ravirs/nearline) · [KVPager](https://github.com/ravirs/kvpager) · [Batchwise](https://github.com/ravirs/batchwise) · [Steadyhand](https://github.com/ravirs/steadyhand) · [Toolgate](https://github.com/ravirs/toolgate) |
 | Distributed systems | [Quorum](https://github.com/ravirs/quorum) · [Burrow](https://github.com/ravirs/burrow) |
+
+Everything else I build (iOS apps, ML/AI tools): **https://ravirs.github.io/**
 
 *Built with [Claude Code](https://claude.com/claude-code) as an AI pair programmer from a written spec, then reviewed and verified with the acceptance tests and benchmarks above.*
 <!-- series:end -->
