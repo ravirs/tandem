@@ -1,0 +1,9 @@
+{"replicas": ["A", "B", "C"], "initial": "shared text", "delivery": "reverse", "dup": 0.3,
+ "steps": [
+  {"replica": "A", "insert": [6, "plain "]},
+  {"replica": "B", "insert": [6, "rich "]},
+  {"replica": "C", "delete": [0, 7]},
+  {"replica": "B", "delete": [0, 1]},
+  {"replica": "A", "random": 20},
+  {"replica": "C", "random": 20}
+ ]}

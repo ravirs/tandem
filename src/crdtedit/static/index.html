@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CRDT editor · two replicas</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f6f7f9; --card:#fff; --ink:#1b1f24; --muted:#5b6470; --line:#d9dde3;
+          --ok:#1f7a4d; --warn:#a4570f; --accent:#3557d4; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#12151a; --card:#1b2028; --ink:#e7eaee; --muted:#9aa3ae;
+          --line:#2c333d; --ok:#4cc38a; --warn:#f0a05a; --accent:#7f9cff; } }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, Segoe UI, sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:18px 24px 6px; } h1 { font-size:19px; margin:0 0 4px; } header p { margin:0; color:var(--muted); }
+  main { display:grid; grid-template-columns:repeat(auto-fit, minmax(340px, 1fr)); gap:16px; padding:16px 24px 24px; }
+  .pane { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .top { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
+  .top h2 { font-size:16px; margin:0; } .pill { font-size:12px; padding:2px 9px; border-radius:99px; border:1px solid; }
+  .on { color:var(--ok); } .off { color:var(--warn); }
+  textarea { width:100%; box-sizing:border-box; min-height:150px; font:15px/1.5 ui-monospace, Menlo, monospace;
+             padding:10px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--ink); }
+  .row { display:flex; gap:8px; margin:10px 0; flex-wrap:wrap; }
+  button { font:inherit; font-size:13px; padding:5px 12px; border-radius:7px; border:1px solid var(--line);
+           background:var(--card); color:var(--ink); cursor:pointer; } button:hover { border-color:var(--accent); }
+  dl { display:grid; grid-template-columns:auto 1fr; gap:2px 12px; margin:6px 0; font-size:13px; }
+  dt { color:var(--muted); } dd { margin:0; font-variant-numeric:tabular-nums; }
+  pre { font-size:12px; color:var(--muted); margin:6px 0 0; white-space:pre-wrap; }
+  #verdict { margin:0 24px; padding:10px 14px; border-radius:8px; border:1px solid var(--line); background:var(--card); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Collaborative CRDT editor</h1>
+  <p>Two independent replicas (A, B), each with its own durable op log. Take one offline, edit both, reconnect:
+     the relay only forwards operations; each replica orders text itself.</p>
+</header>
+<div id="verdict">Waiting for replicas…</div>
+<main id="panes"></main>
+<script>
+const state = {};
+function pane(name) {
+  const el = document.createElement("section");
+  el.className = "pane";
+  el.innerHTML = `<div class="top"><h2>Replica ${name}</h2><span class="pill" id="st-${name}">…</span></div>
+    <textarea id="ta-${name}" spellcheck="false" aria-label="Replica ${name} text"></textarea>
+    <div class="row"><button id="tog-${name}">Go offline</button><button id="rst-${name}">Restart from log</button></div>
+    <dl id="dl-${name}"></dl><pre id="log-${name}"></pre>`;
+  document.getElementById("panes").appendChild(el);
+  const ta = el.querySelector("textarea");
+  let last = "";
+  const ws = new WebSocket(`ws://${location.host}/ui/${name}`);
+  ws.onmessage = (ev) => {
+    const m = JSON.parse(ev.data);
+    if (m.type !== "state") return;
+    state[name] = m;
+    if (ta.value !== m.text) {                  // remote change: keep the caret near where it was
+      const pos = ta.selectionStart; ta.value = m.text; ta.selectionStart = ta.selectionEnd = Math.min(pos, m.text.length);
+    }
+    last = m.text;
+    const s = document.getElementById(`st-${name}`);
+    s.textContent = m.online ? (m.connected ? "online" : "connecting…") : "offline";
+    s.className = "pill " + (m.online ? "on" : "off");
+    document.getElementById(`tog-${name}`).textContent = m.online ? "Go offline" : "Reconnect";
+    const st = m.stats;
+    document.getElementById(`dl-${name}`).innerHTML =
+      `<dt>atoms</dt><dd>${st.atoms} (${st.tombstones} tombstones)</dd><dt>ops</dt><dd>${st.ops}</dd>` +
+      `<dt>pending deps</dt><dd>${st.pending}</dd><dt>state hash</dt><dd>${st.hash}</dd>`;
+    document.getElementById(`log-${name}`).textContent = "op log tail:\n" + m.log_tail.join("\n") +
+      (m.events.length ? "\n\nevents:\n" + m.events.join("\n") : "");
+    verdict();
+  };
+  ta.addEventListener("input", () => {           // one contiguous change: common prefix/suffix diff
+    const a = [...last], b = [...ta.value];      // spread = Unicode code points, matching the Python CRDT
+    let p = 0; while (p < a.length && p < b.length && a[p] === b[p]) p++;
+    let s = 0; while (s < a.length - p && s < b.length - p && a[a.length - 1 - s] === b[b.length - 1 - s]) s++;
+    const del = a.length - p - s, ins = b.slice(p, b.length - s).join("");
+    last = ta.value;
+    if (del || ins) ws.send(JSON.stringify({type: "edit", index: p, delete: del, insert: ins}));
+  });
+  document.getElementById(`tog-${name}`).onclick = () =>
+    ws.send(JSON.stringify({type: "online", value: !(state[name] && state[name].online)}));
+  document.getElementById(`rst-${name}`).onclick = () => ws.send(JSON.stringify({type: "restart"}));
+}
+function verdict() {
+  const v = document.getElementById("verdict");
+  if (!state.A || !state.B) return;
+  const same = state.A.stats.hash === state.B.stats.hash;
+  v.textContent = same ? `Converged ✓  both replicas render identical text (hash ${state.A.stats.hash})`
+    : (state.A.online && state.B.online ? "Syncing…" : "Diverged while offline — reconnect to converge");
+}
+pane("A"); pane("B");
+</script>
+</body>
+</html>

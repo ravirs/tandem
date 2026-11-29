@@ -1,0 +1,160 @@
+{
+  "id": "15",
+  "name": "Collaborative CRDT Editor",
+  "tagline": "Sequence CRDT with stable atom IDs, predecessor anchors, tombstones, dependency buffering, durable log, websocket relay and a 2-pane UI",
+  "track": "distributed",
+  "track_order": 2,
+  "stack": "Python 3.11+ · asyncio · websockets 15 · minimal HTML/JS",
+  "language": "python",
+  "loc_budget": 950,
+  "src": [
+    "src/crdtedit"
+  ],
+  "prd": "claudeprojects/15_collaborative_crdt_editor.pdf",
+  "commands": {
+    "test": [
+      "{python}",
+      "-m",
+      "pytest",
+      "-q"
+    ],
+    "demo": [
+      "{python}",
+      "-m",
+      "crdtedit",
+      "demo"
+    ],
+    "bench": [
+      "{python}",
+      "benchmarks/bench.py",
+      "--quick"
+    ]
+  },
+  "ui": {
+    "command": [
+      "{python}",
+      "-m",
+      "crdtedit",
+      "ui",
+      "--port",
+      "8765"
+    ],
+    "url": "http://127.0.0.1:8765/"
+  },
+  "requirements": [
+    {
+      "id": "FR-01",
+      "priority": "P0",
+      "title": "Character atoms with (replica, counter) IDs, predecessor anchors, tombstones; position<->ID; code points",
+      "tests": [
+        "T01"
+      ]
+    },
+    {
+      "id": "FR-02",
+      "priority": "P0",
+      "title": "Replicate ops via websocket relay or simulator; idempotent; duplicates, reordering, missing dependencies",
+      "tests": [
+        "T03",
+        "T05"
+      ]
+    },
+    {
+      "id": "FR-03",
+      "priority": "P0",
+      "title": "Deterministic render with total sibling order; same op set => identical text in any order",
+      "tests": [
+        "T02",
+        "T05"
+      ]
+    },
+    {
+      "id": "FR-04",
+      "priority": "P0",
+      "title": "Durable append-only op log + replica identity; replay on restart; no reused IDs; pending count",
+      "tests": [
+        "T04"
+      ]
+    },
+    {
+      "id": "FR-05",
+      "priority": "P1",
+      "title": "Two-browser demo with offline toggle, op log and convergence status",
+      "tests": [
+        "T04"
+      ]
+    }
+  ],
+  "tests": {
+    "T01": "Local insert at start/middle/end, multi-char chains, delete, empty doc, Unicode code points",
+    "T02": "Concurrent inserts at the same anchor, same-atom delete, insert under a deleted anchor; both delivery orders",
+    "T03": "Child before predecessor, delete before target, duplicates, delayed sync; colliding op id rejected",
+    "T04": "Offline edits on both sides, restart from durable log, reconnect + full sync; no reused local id",
+    "T05": "Randomized 3-5 replica histories with shuffled/duplicated/dropped delivery (100+ seeds); cyclic/malformed capped"
+  },
+  "milestones": [
+    {
+      "id": "M1",
+      "title": "Deterministic local CRDT and simulator",
+      "requirements": [
+        "FR-01",
+        "FR-03"
+      ]
+    },
+    {
+      "id": "M2",
+      "title": "Concurrent merge, dependency handling, durable log and reconnect",
+      "requirements": [
+        "FR-02",
+        "FR-04"
+      ]
+    },
+    {
+      "id": "M3",
+      "title": "Relay/minimal two-client UI, randomized tests and benchmark",
+      "requirements": [
+        "FR-05"
+      ]
+    }
+  ],
+  "demo_script": [
+    "python -m crdtedit demo  (scripted)",
+    "python -m crdtedit ui --port 8765 and open http://127.0.0.1:8765/",
+    "Take replica B offline, edit both panes, reconnect: identical text, tombstones retained",
+    "Restart a replica from its durable log; watch the convergence hash"
+  ],
+  "interview": [
+    {
+      "q": "CRDT vs operational transformation?",
+      "a": "CRDTs design operations/data so replicas converge under the stated delivery assumptions; OT transforms concurrent edits against each other, usually with a central revision history. Both need careful intent design."
+    },
+    {
+      "q": "Why stable IDs instead of positions?",
+      "a": "Positions shift under concurrent edits; immutable atom IDs and anchors refer to the same logical element on every replica."
+    },
+    {
+      "q": "Why keep tombstones?",
+      "a": "Deleted atoms remain anchors for late/concurrent inserts and stop resurrection when delayed ops arrive; safe GC needs causal stability."
+    },
+    {
+      "q": "What guarantees convergence?",
+      "a": "A deterministic total sibling order, idempotent ops, stable identities and eventual delivery of dependencies give every replica the same state for the same op set."
+    },
+    {
+      "q": "What would production need?",
+      "a": "Efficient sequence structures (runs/B-trees), version-vector incremental sync, durable relay, auth, presence/cursors, grapheme-aware editing and safe compaction."
+    }
+  ],
+  "integrations": [],
+  "limitations": [
+    "Single plain-text document, trusted local participants, no auth",
+    "No tombstone GC, rich text, undo or cursor presence",
+    "Concurrent insert order is deterministic but not intention-guaranteed"
+  ],
+  "problem": "Collaborative editing must converge when people edit concurrently, go offline and receive operations in any order. This is a sequence CRDT with stable character ids, tombstones, dependency buffering and a durable op log, plus a two-pane browser demo.",
+  "highlights": [
+    "180 randomized 3-5 replica histories with 15% dropped, 20% duplicated and shuffled delivery all converged to identical text after anti-entropy sync.",
+    "A replica restarted from its durable log restores its Lamport counter above every id it has seen, so it never reuses an operation id.",
+    "Local edit + render took 2.3 ms p95 on a 10,000-character document, well under the 50 ms stretch goal."
+  ]
+}

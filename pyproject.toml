@@ -1,0 +1,13 @@
+[project]
+name = "crdtedit"
+version = "0.1.0"
+description = "Sequence CRDT editor: stable atom ids, tombstones, dependency buffering, durable log, websocket relay, 2-pane UI"
+requires-python = ">=3.11"
+dependencies = ["websockets==15.0.1"]
+
+[project.optional-dependencies]
+dev = ["pytest==8.4.2"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
